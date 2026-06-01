@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>今天吃什么 - 点菜小助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            padding: 30px 0;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.2em;
+            margin-bottom: 8px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .name-section {
+            background: white;
+            border-radius: 16px;
+            padding: 20px 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .name-section label {
+            font-size: 0.95em;
+            color: #555;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .name-section input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e8e8e8;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+            outline: none;
+        }
+
+        .name-section input:focus {
+            border-color: #667eea;
+        }
+
+        .category-title {
+            color: white;
+            font-size: 1.3em;
+            margin: 24px 0 12px 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .dish-card {
+            background: white;
+            border-radius: 14px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            user-select: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dish-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+        }
+
+        .dish-card.selected {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transform: scale(1.02);
+            box-shadow: 0 6px 24px rgba(102, 126, 234, 0.4);
+        }
+
+        .dish-card.selected .dish-desc {
+            color: rgba(255,255,255,0.8);
+        }
+
+        .dish-emoji {
+            font-size: 2em;
+            margin-bottom: 8px;
+        }
+
+        .dish-name {
+            font-size: 1.05em;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .dish-desc {
+            font-size: 0.82em;
+            color: #888;
+            transition: color 0.3s;
+        }
+
+        .check-mark {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 24px;
+            height: 24px;
+            background: rgba(255,255,255,0.9);
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .dish-card.selected .check-mark {
+            display: flex;
+        }
+
+        .order-panel {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-top: 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        .order-panel.show {
+            display: block;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .order-title {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .order-list {
+            list-style: none;
+            margin-bottom: 20px;
+        }
+
+        .order-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.95em;
+        }
+
+        .order-list li:last-child {
+            border-bottom: none;
+        }
+
+        .order-list .item-name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .order-list .remove-btn {
+            background: none;
+            border: none;
+            color: #e74c3c;
+            cursor: pointer;
+            font-size: 1.2em;
+            padding: 4px 8px;
+            border-radius: 6px;
+            transition: background 0.2s;
+        }
+
+        .order-list .remove-btn:hover {
+            background: #fee;
+        }
+
+        .order-summary {
+            background: #f8f9ff;
+            border-radius: 10px;
+            padding: 14px 18px;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+            color: #555;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.3);
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+
+        .submit-btn:disabled {
+            background: #ccc;
+            box-shadow: none;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: #2ecc71;
+            color: white;
+            padding: 16px 32px;
+            border-radius: 12px;
+            font-size: 1em;
+            font-weight: 500;
+            box-shadow: 0 4px 20px rgba(46, 204, 113, 0.4);
+            transition: transform 0.4s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .empty-hint {
+            text-align: center;
+            color: rgba(255,255,255,0.7);
+            padding: 30px;
+            font-size: 1em;
+        }
+
+        .count-badge {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4em;
+            font-weight: bold;
+            box-shadow: 0 4px 16px rgba(245, 87, 108, 0.4);
+            transition: all 0.3s;
+            z-index: 100;
+        }
+
+        .count-badge.hidden {
+            transform: scale(0);
+            opacity: 0;
+        }
+
+        .remark-section {
+            margin-top: 16px;
+            margin-bottom: 20px;
+        }
+
+        .remark-section label {
+            font-size: 0.9em;
+            color: #666;
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .remark-section textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e8e8e8;
+            border-radius: 10px;
+            font-size: 0.95em;
+            resize: vertical;
+            min-height: 60px;
+            outline: none;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        .remark-section textarea:focus {
+            border-color: #667eea;
+        }
+
+        /* ===== 查看订单模式 ===== */
+        .view-mode {
+            display: none;
+        }
+
+        .view-mode.active {
+            display: block;
+        }
+
+        .order-mode {
+            display: block;
+        }
+
+        .order-mode.hidden {
+            display: none;
+        }
+
+        .view-card {
+            background: white;
+            border-radius: 20px;
+            padding: 32px;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.15);
+            animation: slideUp 0.4s ease;
+        }
+
+        .view-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .view-header .icon {
+            font-size: 3em;
+            margin-bottom: 12px;
+        }
+
+        .view-header h2 {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 6px;
+        }
+
+        .view-header .time {
+            font-size: 0.85em;
+            color: #999;
+        }
+
+        .view-dishes {
+            list-style: none;
+            margin: 20px 0;
+        }
+
+        .view-dishes li {
+            padding: 14px 16px;
+            background: #f8f9ff;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.05em;
+        }
+
+        .view-dishes li .emoji {
+            font-size: 1.4em;
+        }
+
+        .view-remark {
+            background: #fff8e1;
+            border-radius: 10px;
+            padding: 14px 18px;
+            margin-top: 16px;
+            font-size: 0.95em;
+            color: #666;
+        }
+
+        .view-remark strong {
+            color: #333;
+        }
+
+        .view-footer {
+            text-align: center;
+            margin-top: 28px;
+        }
+
+        .view-footer .back-btn {
+            display: inline-block;
+            padding: 12px 28px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+
+        .view-footer .back-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.4);
+        }
+
+        /* 分享链接弹窗 */
+        .share-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .share-modal.show {
+            display: flex;
+        }
+
+        .share-content {
+            background: white;
+            border-radius: 20px;
+            padding: 32px;
+            max-width: 500px;
+            width: 100%;
+            animation: slideUp 0.3s ease;
+        }
+
+        .share-content h3 {
+            font-size: 1.3em;
+            color: #333;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .share-content .share-desc {
+            text-align: center;
+            color: #888;
+            font-size: 0.9em;
+            margin-bottom: 20px;
+        }
+
+        .share-link-box {
+            background: #f5f5f5;
+            border-radius: 10px;
+            padding: 14px;
+            word-break: break-all;
+            font-size: 0.85em;
+            color: #555;
+            margin-bottom: 16px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .share-btns {
+            display: flex;
+            gap: 10px;
+        }
+
+        .share-btns button {
+            flex: 1;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            font-size: 1em;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .share-btns .copy-link-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .share-btns .copy-link-btn:hover {
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .share-btns .close-modal-btn {
+            background: #f0f0f0;
+            color: #555;
+        }
+
+        .share-btns .close-modal-btn:hover {
+            background: #e0e0e0;
+        }
+
+        @media (max-width: 500px) {
+            .menu-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+            .header h1 {
+                font-size: 1.6em;
+            }
+            .dish-card {
+                padding: 12px;
+            }
+            .dish-emoji {
+                font-size: 1.6em;
+            }
+            .view-card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🍽️ 今天吃什么</h1>
+            <p>挑选你想吃的菜，告诉我就好啦~</p>
+        </div>
+
+        <!-- ===== 点菜模式 ===== -->
+        <div class="order-mode" id="orderMode">
+            <div class="name-section">
+                <label>你的名字</label>
+                <input type="text" id="userName" placeholder="输入你的名字，让我知道是谁点的~">
+            </div>
+
+            <!-- 荤菜 -->
+            <div class="category-title">🥩 荤菜</div>
+            <div class="menu-grid" id="meat-dishes"></div>
+
+            <!-- 素菜 -->
+            <div class="category-title">🥬 素菜</div>
+            <div class="menu-grid" id="veg-dishes"></div>
+
+            <!-- 汤类 -->
+            <div class="category-title">🍲 汤类</div>
+            <div class="menu-grid" id="soup-dishes"></div>
+
+            <!-- 主食 -->
+            <div class="category-title">🍚 主食</div>
+            <div class="menu-grid" id="staple-dishes"></div>
+
+            <!-- 订单面板 -->
+            <div class="order-panel" id="orderPanel">
+                <div class="order-title">📋 你的选择</div>
+                <ul class="order-list" id="orderList"></ul>
+                <div class="order-summary" id="orderSummary"></div>
+                <div class="remark-section">
+                    <label>备注（口味偏好、忌口等）</label>
+                    <textarea id="remark" placeholder="比如：不要太辣、多放蒜、少油少盐..."></textarea>
+                </div>
+                <button class="submit-btn" id="submitBtn" onclick="submitOrder()">确认提交 ✨</button>
+            </div>
+
+            <div class="empty-hint" id="emptyHint">👆 点击上方菜品卡片开始选菜吧</div>
+        </div>
+
+        <!-- ===== 查看订单模式 ===== -->
+        <div class="view-mode" id="viewMode">
+            <div class="view-card">
+                <div class="view-header">
+                    <div class="icon">📬</div>
+                    <h2 id="viewName"></h2>
+                    <div class="time" id="viewTime"></div>
+                </div>
+                <ul class="view-dishes" id="viewDishes"></ul>
+                <div class="view-remark" id="viewRemark" style="display:none;"></div>
+                <div class="view-footer">
+                    <a class="back-btn" href="#" onclick="goToOrderMode(); return false;">我也要点菜</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="count-badge hidden" id="countBadge">0</div>
+    <div class="toast" id="toast">✅ 已成功提交！</div>
+
+    <!-- 分享链接弹窗 -->
+    <div class="share-modal" id="shareModal">
+        <div class="share-content">
+            <h3>🎉 提交成功！</h3>
+            <p class="share-desc">把下面的链接发给对方，打开就能看到你选的菜：</p>
+            <div class="share-link-box" id="shareLinkBox"></div>
+            <div class="share-btns">
+                <button class="close-modal-btn" onclick="closeShareModal()">关闭</button>
+                <button class="copy-link-btn" onclick="copyShareLink()">复制链接</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const menuData = {
+            meat: [
+                { name: '红烧肉', emoji: '🥘', desc: '软糯入味，肥而不腻' },
+                { name: '可乐鸡翅', emoji: '🍗', desc: '甜香酥嫩，老少皆宜' },
+                { name: '糖醋排骨', emoji: '🍖', desc: '酸甜适口，外酥里嫩' },
+                { name: '宫保鸡丁', emoji: '🌶️', desc: '花生脆香，微辣开胃' },
+                { name: '鱼香肉丝', emoji: '🥢', desc: '咸鲜微辣，下饭神器' },
+                { name: '番茄炒蛋', emoji: '🍳', desc: '经典家常，酸甜可口' },
+                { name: '回锅肉', emoji: '🥓', desc: '蒜苗飘香，肉片焦香' },
+                { name: '清蒸鲈鱼', emoji: '🐟', desc: '鲜嫩清淡，原汁原味' },
+            ],
+            veg: [
+                { name: '醋溜白菜', emoji: '🥬', desc: '酸爽脆嫩，开胃爽口' },
+                { name: '干煸四季豆', emoji: '🫘', desc: '焦香入味，咸鲜可口' },
+                { name: '蒜蓉西兰花', emoji: '🥦', desc: '清爽营养，蒜香四溢' },
+                { name: '地三鲜', emoji: '🍆', desc: '茄子土豆青椒三绝' },
+                { name: '麻婆豆腐', emoji: '🧈', desc: '麻辣鲜香，嫩滑入味' },
+                { name: '凉拌黄瓜', emoji: '🥒', desc: '清脆爽口，夏日必备' },
+            ],
+            soup: [
+                { name: '番茄蛋花汤', emoji: '🍅', desc: '酸甜暖心，简单美味' },
+                { name: '紫菜蛋汤', emoji: '🥚', desc: '清淡鲜美，营养丰富' },
+                { name: '排骨莲藕汤', emoji: '🦴', desc: '浓郁滋补，莲藕绵糯' },
+                { name: '酸辣汤', emoji: '🥣', desc: '酸辣开胃，暖身暖胃' },
+            ],
+            staple: [
+                { name: '白米饭', emoji: '🍚', desc: '软糯香甜，百搭主食' },
+                { name: '蛋炒饭', emoji: '🍳', desc: '粒粒分明，蛋香浓郁' },
+                { name: '手工水饺', emoji: '🥟', desc: '皮薄馅大，鲜香多汁' },
+                { name: '葱油拌面', emoji: '🍜', desc: '葱香四溢，简单满足' },
+            ],
+        };
+
+        // 建立菜品名称 -> emoji 的映射
+        const emojiMap = {};
+        Object.values(menuData).flat().forEach(d => { emojiMap[d.name] = d.emoji; });
+
+        let selectedDishes = [];
+        let shareLink = '';
+
+        // ===== 页面加载时检测URL参数 =====
+        function init() {
+            const params = new URLSearchParams(window.location.search);
+            const orderData = params.get('order');
+
+            if (orderData) {
+                // 查看订单模式
+                try {
+                    const decoded = JSON.parse(decodeURIComponent(atob(orderData)));
+                    showViewMode(decoded);
+                } catch (e) {
+                    // 解析失败，进入正常点菜模式
+                    showOrderMode();
+                }
+            } else {
+                showOrderMode();
+            }
+        }
+
+        function showOrderMode() {
+            document.getElementById('orderMode').classList.remove('hidden');
+            document.getElementById('viewMode').classList.remove('active');
+            renderMenu();
+        }
+
+        function showViewMode(data) {
+            document.getElementById('orderMode').classList.add('hidden');
+            document.getElementById('viewMode').classList.add('active');
+
+            // 更新标题
+            document.querySelector('.header h1').textContent = '🍽️ 收到点菜啦！';
+            document.querySelector('.header p').textContent = '看看对方想吃什么~';
+
+            // 填充订单信息
+            document.getElementById('viewName').textContent = `${data.name} 想吃这些：`;
+            document.getElementById('viewTime').textContent = `提交时间：${data.time}`;
+
+            const dishList = document.getElementById('viewDishes');
+            dishList.innerHTML = data.dishes.map(name => {
+                const emoji = emojiMap[name] || '🍽️';
+                return `<li><span class="emoji">${emoji}</span><span>${name}</span></li>`;
+            }).join('');
+
+            const remarkEl = document.getElementById('viewRemark');
+            if (data.remark) {
+                remarkEl.style.display = 'block';
+                remarkEl.innerHTML = `<strong>📝 备注：</strong>${data.remark}`;
+            } else {
+                remarkEl.style.display = 'none';
+            }
+        }
+
+        function goToOrderMode() {
+            // 清除URL参数，进入点菜模式
+            window.history.replaceState({}, '', window.location.pathname);
+            document.querySelector('.header h1').textContent = '🍽️ 今天吃什么';
+            document.querySelector('.header p').textContent = '挑选你想吃的菜，告诉我就好啦~';
+            showOrderMode();
+        }
+
+        function renderMenu() {
+            renderCategory('meat-dishes', menuData.meat);
+            renderCategory('veg-dishes', menuData.veg);
+            renderCategory('soup-dishes', menuData.soup);
+            renderCategory('staple-dishes', menuData.staple);
+        }
+
+        function renderCategory(containerId, dishes) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = dishes.map(dish => `
+                <div class="dish-card" onclick="toggleDish(this, '${dish.name}', '${dish.emoji}')">
+                    <div class="check-mark">✓</div>
+                    <div class="dish-emoji">${dish.emoji}</div>
+                    <div class="dish-name">${dish.name}</div>
+                    <div class="dish-desc">${dish.desc}</div>
+                </div>
+            `).join('');
+        }
+
+        function toggleDish(card, name, emoji) {
+            const index = selectedDishes.findIndex(d => d.name === name);
+            if (index > -1) {
+                selectedDishes.splice(index, 1);
+                card.classList.remove('selected');
+            } else {
+                selectedDishes.push({ name, emoji });
+                card.classList.add('selected');
+            }
+            updateOrder();
+        }
+
+        function removeDish(name) {
+            selectedDishes = selectedDishes.filter(d => d.name !== name);
+            document.querySelectorAll('.dish-card').forEach(card => {
+                if (card.querySelector('.dish-name').textContent === name) {
+                    card.classList.remove('selected');
+                }
+            });
+            updateOrder();
+        }
+
+        function updateOrder() {
+            const panel = document.getElementById('orderPanel');
+            const badge = document.getElementById('countBadge');
+            const hint = document.getElementById('emptyHint');
+            const list = document.getElementById('orderList');
+            const summary = document.getElementById('orderSummary');
+
+            if (selectedDishes.length === 0) {
+                panel.classList.remove('show');
+                badge.classList.add('hidden');
+                hint.style.display = 'block';
+                return;
+            }
+
+            hint.style.display = 'none';
+            panel.classList.add('show');
+            badge.classList.remove('hidden');
+            badge.textContent = selectedDishes.length;
+
+            list.innerHTML = selectedDishes.map(d => `
+                <li>
+                    <span class="item-name">${d.emoji} ${d.name}</span>
+                    <button class="remove-btn" onclick="removeDish('${d.name}')">✕</button>
+                </li>
+            `).join('');
+
+            summary.textContent = `共选择了 ${selectedDishes.length} 道菜`;
+        }
+
+        function submitOrder() {
+            const name = document.getElementById('userName').value.trim();
+            const remark = document.getElementById('remark').value.trim();
+
+            if (!name) {
+                alert('请先输入你的名字哦~');
+                document.getElementById('userName').focus();
+                return;
+            }
+
+            if (selectedDishes.length === 0) {
+                alert('还没选菜呢，先挑几道吧~');
+                return;
+            }
+
+            // 构建订单数据
+            const orderData = {
+                name: name,
+                dishes: selectedDishes.map(d => d.name),
+                remark: remark,
+                time: new Date().toLocaleString('zh-CN')
+            };
+
+            // 编码到URL参数
+            const encoded = btoa(encodeURIComponent(JSON.stringify(orderData)));
+            const baseUrl = window.location.origin + window.location.pathname;
+            shareLink = `${baseUrl}?order=${encoded}`;
+
+            // 显示分享弹窗
+            document.getElementById('shareLinkBox').textContent = shareLink;
+            document.getElementById('shareModal').classList.add('show');
+
+            // 显示toast
+            const toast = document.getElementById('toast');
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function copyShareLink() {
+            navigator.clipboard.writeText(shareLink).then(() => {
+                const btn = document.querySelector('.copy-link-btn');
+                btn.textContent = '已复制 ✅';
+                setTimeout(() => { btn.textContent = '复制链接'; }, 2000);
+            }).catch(() => {
+                // Fallback
+                const textarea = document.createElement('textarea');
+                textarea.value = shareLink;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                const btn = document.querySelector('.copy-link-btn');
+                btn.textContent = '已复制 ✅';
+                setTimeout(() => { btn.textContent = '复制链接'; }, 2000);
+            });
+        }
+
+        function closeShareModal() {
+            document.getElementById('shareModal').classList.remove('show');
+        }
+
+        // 点击弹窗背景关闭
+        document.getElementById('shareModal').addEventListener('click', function(e) {
+            if (e.target === this) closeShareModal();
+        });
+
+        // 初始化
+        init();
+    </script>
+</body>
+</html>
